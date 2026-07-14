@@ -1,1140 +1,623 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Business Voice Ledger</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        :root {
-            --bg-color: #f4f6f9;
-            --card-bg: #ffffff;
-            --text-main: #1a1a1a;
-            --text-sub: #666666;
-            --primary: #4a90e2;
-            --income: #2ecc71;
-            --expense: #e74c3c;
-            --warning: #f1c40f;
-            --border-radius: 20px;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            overflow: hidden;
-        }
-
-        /* App Header */
-        header {
-            background-color: var(--card-bg);
-            padding: 15px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-            z-index: 10;
-        }
-
-        .logo-area {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 24px;
-            font-weight: bold;
-        }
-
-        .logo-area i {
-            color: var(--warning);
-            font-size: 30px;
-        }
-
-        /* Main Content Workspace */
-        main {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px;
-            padding-bottom: 100px; /* Space for bottom nav */
-        }
-
-        .tab-content {
-            display: none;
-        }
-
-        .tab-content.active {
-            display: block;
-        }
-
-        /* Bottom Navigation Bar */
-        nav {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 80px;
-            background-color: var(--card-bg);
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            box-shadow: 0 -4px 15px rgba(0,0,0,0.08);
-            z-index: 10;
-        }
-
-        .nav-btn {
-            background: none;
-            border: none;
-            flex: 1;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            gap: 5px;
-            color: var(--text-sub);
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        .nav-btn i {
-            font-size: 28px;
-        }
-
-        .nav-btn.active {
-            color: var(--primary);
-        }
-
-        /* Big Input Buttons Area */
-        .capture-container {
-            display: flex;
-            flex-direction: column;
-            gap: 30px;
-            align-items: center;
-            justify-content: center;
-            min-height: 60vh;
-        }
-
-        .action-btn-huge {
-            width: 160px;
-            height: 160px;
-            border-radius: 50%;
-            border: none;
-            color: white;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 64px;
-            cursor: pointer;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-            transition: transform 0.1s ease;
-        }
-
-        .action-btn-huge:active {
-            transform: scale(0.95);
-        }
-
-        .btn-mic { background: linear-gradient(135deg, #3498db, #2980b9); }
-        .btn-camera { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
-
-        .btn-mic.recording {
-            animation: pulse 1.5s infinite;
-            background: linear-gradient(135deg, #e74c3c, #c0392b);
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); }
-            70% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(231, 76, 60, 0); }
-            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
-        }
-
-        /* Metric Presentations */
-        .speakable-metric {
-            cursor: pointer;
-            padding: 4px 8px;
-            border-radius: 8px;
-            transition: background 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .speakable-metric:active { background-color: rgba(0,0,0,0.05); }
-
-        .pl-card-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-top: 20px;
-        }
-
-        .pl-card {
-            background-color: var(--card-bg);
-            border-radius: var(--border-radius);
-            padding: 20px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .pl-card.full-width {
-            grid-column: span 2;
-            align-items: center;
-            text-align: center;
-            border: 3px solid transparent;
-        }
-
-        .pl-card.income-border { border-color: var(--income); }
-        .pl-card.expense-border { border-color: var(--expense); }
-
-        .label-text { font-size: 16px; color: var(--text-sub); font-weight: bold; }
-        .val-text-large { font-size: 32px; font-weight: 800; }
-        
-        .income-text { color: var(--income); }
-        .expense-text { color: var(--expense); }
-
-        /* Filter Chips styling */
-        .filter-row {
-            display: flex;
-            gap: 10px;
-            overflow-x: auto;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
-        }
-
-        .chip {
-            background-color: var(--card-bg);
-            padding: 10px 20px;
-            border-radius: 30px;
-            font-weight: bold;
-            font-size: 16px;
-            border: 2px solid transparent;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-
-        .chip.active {
-            background-color: var(--primary);
-            color: white;
-        }
-
-        /* Overlay/Modal Dialog flows */
-        .modal {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: rgba(0,0,0,0.6);
-            z-index: 100;
-            display: none;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
-
-        .modal.active { display: flex; }
-
-        .modal-content {
-            background-color: var(--card-bg);
-            border-radius: var(--border-radius);
-            width: 100%;
-            max-width: 500px;
-            padding: 25px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-
-        .confirmation-box {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            text-align: center;
-        }
-
-        .confirmation-box img {
-            max-height: 150px;
-            object-fit: contain;
-            border-radius: 10px;
-            margin: 0 auto;
-        }
-
-        .button-group-vertical {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            margin-top: 20px;
-        }
-
-        .action-btn-large {
-            width: 100%;
-            padding: 20px;
-            border-radius: var(--border-radius);
-            border: none;
-            font-size: 22px;
-            font-weight: bold;
-            cursor: pointer;
-            color: white;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .btn-confirm { background-color: var(--income); }
-        .btn-cancel { background-color: var(--expense); }
-        .btn-edit { background-color: var(--warning); color: #1a1a1a; }
-
-        /* Ledger Row styling */
-        .ledger-item {
-            background-color: var(--card-bg);
-            border-radius: var(--border-radius);
-            padding: 15px 20px;
-            margin-bottom: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
-        }
-
-        .ledger-left {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .ledger-icon-wrapper {
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            color: white;
-        }
-
-        .ledger-details div:first-child {
-            font-weight: bold;
-            font-size: 18px;
-        }
-        .ledger-details div:last-child {
-            color: var(--text-sub);
-            font-size: 14px;
-        }
-
-        .ledger-right {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .ledger-amt {
-            font-size: 20px;
-            font-weight: bold;
-        }
-
-        .delete-btn {
-            background: none;
-            border: none;
-            color: #ccc;
-            font-size: 20px;
-            cursor: pointer;
-            padding: 10px;
-        }
-        .delete-btn:hover { color: var(--expense); }
-
-        /* Form Controls */
-        .form-group {
-            margin-bottom: 20px;
-        }
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: bold;
-        }
-        .form-group input, .form-group select {
-            width: 100%;
-            padding: 15px;
-            border-radius: 10px;
-            border: 2px solid #ddd;
-            font-size: 16px;
-        }
-
-        .hidden-input { display: none; }
-
-        /* Comparison Widget Badge */
-        .comparison-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 18px;
-            font-weight: bold;
-            padding: 5px 12px;
-            border-radius: 15px;
-            margin-top: 8px;
-        }
-        .badge-up { background-color: rgba(46, 204, 113, 0.15); color: var(--income); }
-        .badge-down { background-color: rgba(231, 76, 60, 0.15); color: var(--expense); }
-
-        /* Loader Overlay Animation screen */
-        .loader-overlay {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: rgba(255,255,255,0.9);
-            z-index: 200;
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            gap: 20px;
-        }
-        .loader-overlay.active { display: flex; }
-        .spinner {
-            width: 60px;
-            height: 60px;
-            border: 6px solid #f3f3f3;
-            border-top: 6px solid var(--primary);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Fruit Trading App</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --green: #2e7d32; --green-light: #e8f5e9;
+  --red: #c62828;   --red-light: #ffebee;
+  --blue: #1565c0;  --blue-light: #e3f2fd;
+  --orange: #ef6c00;--orange-light: #fff3e0;
+  --purple: #6a1b9a;--purple-light: #f3e5f5;
+  --bg: #fafafa;    --card: #ffffff;
+  --text: #212121;  --muted: #757575;
+  --border: #e0e0e0;
+}
+html, body { height: 100%; overflow: hidden; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 18px; }
+#app { height: 100%; display: flex; flex-direction: column; }
+header { flex: 0 0 auto; background: var(--green); color: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; font-size: 22px; font-weight: 700; }
+header .icon-btn { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.2); border: none; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; }
+main { flex: 1 1 auto; overflow-y: auto; padding: 12px; -webkit-overflow-scrolling: touch; }
+.tab-bar { flex: 0 0 auto; display: flex; justify-content: space-around; background: var(--card); border-top: 1px solid var(--border); padding: 6px 0; }
+.tab-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; color: var(--muted); font-size: 12px; padding: 8px 0; cursor: pointer; }
+.tab-btn.active { color: var(--green); font-weight: 700; }
+.tab-btn .tab-icon { font-size: 26px; }
+.home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+.big-btn { min-height: 140px; border-radius: 20px; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 700; color: #fff; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: transform .1s; }
+.big-btn:active { transform: scale(0.97); }
+.big-btn .btn-icon { font-size: 48px; }
+.btn-mic { background: var(--green); }
+.btn-cam { background: var(--blue); }
+.home-hint { text-align: center; color: var(--muted); margin-top: 24px; font-size: 16px; padding: 0 20px; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.overlay-box { background: var(--card); border-radius: 24px; padding: 32px 24px; text-align: center; width: 90%; max-width: 360px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+.pulse-ring { width: 100px; height: 100px; border-radius: 50%; background: var(--red); margin: 0 auto 20px; animation: pulse 1.2s infinite; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 40px; }
+@keyframes pulse { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.15); opacity: 0.7; } 100% { transform: scale(1); opacity: 1; } }
+.overlay-box p { font-size: 20px; font-weight: 600; margin-bottom: 20px; }
+.overlay-box .stop-btn { background: var(--red); color: #fff; border: none; border-radius: 16px; padding: 16px 32px; font-size: 20px; font-weight: 700; cursor: pointer; }
+.confirm-card { background: var(--card); border-radius: 20px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 16px; }
+.confirm-card .thumb { width: 100%; max-height: 200px; object-fit: cover; border-radius: 12px; margin-bottom: 12px; }
+.confirm-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 18px; }
+.confirm-row:last-child { border-bottom: none; }
+.confirm-row .label { color: var(--muted); }
+.confirm-row .value { font-weight: 700; }
+.confirm-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 16px; }
+.confirm-actions button { min-height: 56px; border-radius: 14px; border: none; font-size: 18px; font-weight: 700; cursor: pointer; }
+.btn-confirm { background: var(--green); color: #fff; }
+.btn-edit { background: var(--orange); color: #fff; }
+.btn-cancel { background: var(--red); color: #fff; }
+.entry-card { background: var(--card); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 14px; cursor: pointer; position: relative; }
+.entry-card .type-icon { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+.entry-card .entry-info { flex: 1; }
+.entry-card .entry-title { font-weight: 700; font-size: 18px; }
+.entry-card .entry-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.entry-card .entry-amt { font-weight: 700; font-size: 20px; }
+.entry-card .entry-thumb { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.entry-card .delete-btn { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--red-light); color: var(--red); font-size: 18px; cursor: pointer; display: none; }
+.entry-card:hover .delete-btn, .entry-card:focus-within .delete-btn { display: flex; align-items: center; justify-content: center; }
+.type-purchase .type-icon { background: var(--red-light); color: var(--red); }
+.type-expense .type-icon { background: var(--orange-light); color: var(--orange); }
+.type-commission .type-icon { background: var(--purple-light); color: var(--purple); }
+.type-sale .type-icon { background: var(--green-light); color: var(--green); }
+.type-purchase .entry-amt { color: var(--red); }
+.type-expense .entry-amt { color: var(--orange); }
+.type-commission .entry-amt { color: var(--purple); }
+.type-sale .entry-amt { color: var(--green); }
+.pl-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.pl-header h2 { font-size: 22px; }
+.pl-header .speaker-btn { width: 48px; height: 48px; border-radius: 50%; border: none; background: var(--blue); color: #fff; font-size: 24px; cursor: pointer; }
+.pl-filters { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+.pl-filters button { flex-shrink: 0; padding: 10px 18px; border-radius: 20px; border: 2px solid var(--border); background: var(--card); font-size: 15px; font-weight: 600; cursor: pointer; color: var(--text); }
+.pl-filters button.active { background: var(--green); color: #fff; border-color: var(--green); }
+.pl-card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; align-items: center; justify-content: space-between; }
+.pl-card .pl-label { font-size: 16px; color: var(--muted); }
+.pl-card .pl-value { font-size: 24px; font-weight: 700; }
+.pl-net { background: var(--green-light); border: 2px solid var(--green); }
+.pl-net.loss { background: var(--red-light); border-color: var(--red); }
+.pl-net .pl-value { color: var(--green); }
+.pl-net.loss .pl-value { color: var(--red); }
+.month-compare { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; font-size: 18px; font-weight: 600; }
+.arrow-up { color: var(--green); font-size: 28px; }
+.arrow-down { color: var(--red); font-size: 28px; }
+.settings-card { background: var(--card); border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.settings-card label { display: block; font-size: 16px; font-weight: 600; margin-bottom: 8px; color: var(--muted); }
+.settings-card input, .settings-card select { width: 100%; padding: 14px; font-size: 18px; border-radius: 12px; border: 2px solid var(--border); background: #fff; }
+.settings-card .save-btn { width: 100%; padding: 16px; margin-top: 12px; border-radius: 14px; border: none; background: var(--green); color: #fff; font-size: 20px; font-weight: 700; cursor: pointer; }
+.export-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+.export-btns button { min-height: 100px; border-radius: 20px; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 18px; font-weight: 700; color: #fff; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.btn-csv { background: var(--blue); }
+.btn-json { background: var(--purple); }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal-box { background: var(--card); border-radius: 20px; padding: 24px; width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; }
+.modal-box h3 { margin-bottom: 16px; font-size: 22px; }
+.modal-box .form-row { margin-bottom: 14px; }
+.modal-box label { display: block; font-size: 15px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+.modal-box input, .modal-box select { width: 100%; padding: 12px; font-size: 18px; border-radius: 10px; border: 2px solid var(--border); }
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+.modal-actions button { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 18px; font-weight: 700; cursor: pointer; }
+.hidden { display: none !important; }
+.center { text-align: center; }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 18px; }
+.spinner { width: 40px; height: 40px; border: 4px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 1s linear infinite; margin: 20px auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-box { background: var(--red-light); color: var(--red); padding: 16px; border-radius: 12px; margin: 12px 0; font-weight: 600; }
+@media (max-width: 360px) { .home-grid { grid-template-columns: 1fr; } .big-btn { min-height: 100px; } .confirm-actions { grid-template-columns: 1fr; } }
+</style>
 </head>
 <body>
-
-    <header>
-        <div class="logo-area">
-            <i class="fa-solid fa-apple-whole"></i>
-            <span id="app-title-text">Ledger</span>
-        </div>
-        <button class="speakable-metric" id="btn-header-speaker" style="border: none; background: none; font-size: 28px; color: var(--primary);">
-            <i class="fa-solid fa-volume-high"></i>
-        </button>
-    </header>
-
-    <main>
-        
-        <section id="tab-capture" class="tab-content active">
-            <div class="capture-container">
-                <button class="action-btn-huge btn-mic" id="btn-mic-trigger">
-                    <i class="fa-solid fa-microphone"></i>
-                </button>
-                
-                <button class="action-btn-huge btn-camera" id="btn-camera-trigger">
-                    <i class="fa-solid fa-camera"></i>
-                </button>
-                <input type="file" id="camera-file-input" accept="image/*" capture="environment" class="hidden-input">
-            </div>
-        </section>
-
-        <section id="tab-pl" class="tab-content">
-            <div class="filter-row">
-                <button class="chip active" onclick="setPLFilter('today')">Today</button>
-                <button class="chip" onclick="setPLFilter('week')">Week</button>
-                <button class="chip" onclick="setPLFilter('month')">Month</button>
-                <button class="chip" onclick="setPLFilter('all')">All</button>
-            </div>
-
-            <div class="pl-card-grid">
-                <div class="pl-card full-width speakable-metric" id="card-net-profit" onclick="speakCurrentNetProfit()">
-                    <span class="label-text">Net Summary</span>
-                    <span class="val-text-large" id="txt-net-value">₹0</span>
-                    <div id="comparison-container"></div>
-                </div>
-
-                <div class="pl-card income-border speakable-metric" onclick="speakTextContent(this)">
-                    <span class="label-text income-text"><i class="fa-solid fa-arrow-trend-up"></i> Sales</span>
-                    <span class="val-text-large income-text" id="txt-sales-value">₹0</span>
-                </div>
-
-                <div class="pl-card expense-border speakable-metric" onclick="speakTextContent(this)">
-                    <span class="label-text expense-text"><i class="fa-solid fa-basket-shopping"></i> Purchase</span>
-                    <span class="val-text-large expense-text" id="txt-purchases-value">₹0</span>
-                </div>
-
-                <div class="pl-card expense-border speakable-metric" onclick="speakTextContent(this)">
-                    <span class="label-text expense-text"><i class="fa-solid fa-truck-sharing"></i> Expenses</span>
-                    <span class="val-text-large expense-text" id="txt-expenses-value">₹0</span>
-                </div>
-
-                <div class="pl-card income-border speakable-metric" onclick="speakTextContent(this)">
-                    <span class="label-text income-text"><i class="fa-solid fa-percent"></i> Commission</span>
-                    <span class="val-text-large income-text" id="txt-comm-value">₹0</span>
-                </div>
-            </div>
-        </section>
-
-        <section id="tab-ledger" class="tab-content">
-            <div id="ledger-items-container"></div>
-        </section>
-
-        <section id="tab-settings" class="tab-content">
-            <div class="form-group">
-                <label for="input-api-key">Gemini Developer API Key</label>
-                <input type="password" id="input-api-key" placeholder="Paste your AI Key here...">
-            </div>
-            <div class="form-group">
-                <label for="select-language">Secondary Regional Language</label>
-                <select id="select-language">
-                    <option value="te-IN" selected>తెలుగు (Telugu)</option>
-                    <option value="hi-IN">हिन्दी (Hindi)</option>
-                    <option value="mr-IN">मराठी (Marathi)</option>
-                </select>
-            </div>
-            
-            <div class="button-group-vertical" style="margin-top: 40px;">
-                <button class="action-btn-large btn-confirm" onclick="saveSettings()" style="background-color: var(--primary);">
-                    <i class="fa-solid fa-floppy-disk"></i> Save Settings
-                </button>
-                <button class="action-btn-large btn-edit" onclick="exportData('json')">
-                    <i class="fa-solid fa-file-code"></i> Download JSON Backup
-                </button>
-                <button class="action-btn-large btn-edit" onclick="exportData('csv')">
-                    <i class="fa-solid fa-file-csv"></i> Download CSV Spreadsheet
-                </button>
-            </div>
-        </section>
-    </main>
-
-    <nav>
-        <button class="nav-btn active" onclick="switchTab('capture', this)">
-            <i class="fa-solid fa-circle-plus"></i>
-            <span>Add</span>
-        </button>
-        <button class="nav-btn" onclick="switchTab('pl', this)">
-            <i class="fa-solid fa-indian-rupee-sign"></i>
-            <span>P&L</span>
-        </button>
-        <button class="nav-btn" onclick="switchTab('ledger', this)">
-            <i class="fa-solid fa-list-check"></i>
-            <span>Ledger</span>
-        </button>
-        <button class="nav-btn" onclick="switchTab('settings', this)">
-            <i class="fa-solid fa-gears"></i>
-            <span>Setup</span>
-        </button>
-    </nav>
-
-    <div class="modal" id="modal-confirmation">
-        <div class="modal-content">
-            <div class="confirmation-box">
-                <h2 id="modal-title-action">Verify Entry</h2>
-                <div id="confirmation-preview-img-container"></div>
-                
-                <div id="confirmation-details-display" style="background: #f8f9fa; padding: 20px; border-radius: 15px; text-align: left; font-size: 20px; line-height: 1.6;"></div>
-
-                <div id="edit-fields-container" style="display: none; text-align: left; gap: 10px; flex-direction: column;">
-                    <label>Item Description</label>
-                    <input type="text" id="edit-item" style="width:100%; padding:10px; font-size:18px;">
-                    <label>Amount (₹)</label>
-                    <input type="number" id="edit-amount" style="width:100%; padding:10px; font-size:18px;">
-                    <label>Type</label>
-                    <select id="edit-type" style="width:100%; padding:10px; font-size:18px;">
-                        <option value="sale">Sale</option>
-                        <option value="purchase">Purchase</option>
-                        <option value="expense">Expense</option>
-                        <option value="commission">Commission</option>
-                    </select>
-                </div>
-
-                <div class="button-group-vertical">
-                    <button class="action-btn-large btn-confirm" id="btn-modal-confirm">
-                        <i class="fa-solid fa-circle-check"></i> Confirm
-                    </button>
-                    <button class="action-btn-large btn-edit" id="btn-modal-edit">
-                        <i class="fa-solid fa-pen-to-square"></i> Edit
-                    </button>
-                    <button class="action-btn-large btn-cancel" id="btn-modal-cancel">
-                        <i class="fa-solid fa-circle-xmark"></i> Cancel
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="loader-overlay" id="system-loader">
-        <div class="spinner"></div>
-        <h2 id="loader-text-status" style="font-weight: bold; color: var(--primary); text-align: center; padding: 0 20px;">Analyzing Entry...</h2>
-    </div>
-
-    <script>
-        // System Global State Configurations
-        let appEntries = JSON.parse(localStorage.getItem('biz_entries')) || [];
-        let currentFilter = 'month';
-        let currentPAndLSummaryText = { regional: "No transaction data available yet.", english: "No transaction data available yet." };
-        
-        let mediaRecorder;
-        let audioChunks = [];
-        let activeExtractedPayload = null;
-        let activePhotoBase64 = null;
-        let editingModeActive = false;
-
-        // Prompt tuned for handling naturally spoken mixed/hybrid languages
-        const systemExtractionPrompt = `You are an expert transaction parsing engine optimized for standard, colloquial, or heavily mixed languages (e.g. Hinglish, Telugish, Marathish - mixing regional language words with English nouns/numbers naturally). 
-        Analyze the audio transcription text or the provided image file to systematically extract the data points. 
-        Always output raw minified JSON matching this definition structure exactly:
-        {
-            "type": "purchase" or "expense" or "commission" or "sale",
-            "item": "String item name standard English translation (e.g., Mango, Transport, Rent, Banana, Apple)",
-            "quantity": number or null,
-            "unit": "kg" or "box" or "ton" or null,
-            "rate": number or null,
-            "amount": number explicit total absolute transaction value,
-            "date": "ISO string date value",
-            "notes": "Brief extraction metadata notes context in English"
-        }
-        Ensure that if item terms are spoken or written interchangeably (e.g. 'Aam' or 'Maamidi' or 'Kharach'), they are properly translated to English for serialization uniformity. If the total amount is missing but rate and quantity exist, calculate the amount dynamically.`;
-
-        window.addEventListener('DOMContentLoaded', () => {
-            loadSavedConfigData();
-            refreshFinancialLedgerUI();
-            calculateAndRefreshProfitsDashboard();
-            
-            // Wire Hardware Events
-            document.getElementById('btn-mic-trigger').addEventListener('touchstart', handleVoiceCaptureStart);
-            document.getElementById('btn-mic-trigger').addEventListener('touchend', handleVoiceCaptureStop);
-            document.getElementById('btn-mic-trigger').addEventListener('mousedown', handleVoiceCaptureStart);
-            document.getElementById('btn-mic-trigger').addEventListener('mouseup', handleVoiceCaptureStop);
-
-            document.getElementById('btn-camera-trigger').addEventListener('click', () => {
-                document.getElementById('camera-file-input').click();
-            });
-
-            document.getElementById('camera-file-input').addEventListener('change', handleCameraFileSelection);
-            
-            document.getElementById('btn-header-speaker').addEventListener('click', () => {
-                executeBilingualSpeechSynthesis(currentPAndLSummaryText.regional, currentPAndLSummaryText.english);
-            });
-
-            document.getElementById('btn-modal-confirm').addEventListener('click', saveActivePayloadToStorage);
-            document.getElementById('btn-modal-cancel').addEventListener('click', closeConfirmationModalWindow);
-            document.getElementById('btn-modal-edit').addEventListener('click', toggleManualCorrectionFields);
-        });
-
-        function switchTab(tabId, element) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
-            
-            document.getElementById(`tab-${tabId}`).classList.add('active');
-            element.classList.add('active');
-
-            if(tabId === 'pl') {
-                calculateAndRefreshProfitsDashboard();
-                setTimeout(() => {
-                    executeBilingualSpeechSynthesis(currentPAndLSummaryText.regional, currentPAndLSummaryText.english);
-                }, 400);
-            }
-        }
-
-        function loadSavedConfigData() {
-            const key = localStorage.getItem('gemini_api_key') || '';
-            const lang = localStorage.getItem('app_lang') || 'te-IN';
-            document.getElementById('input-api-key').value = key;
-            document.getElementById('select-language').value = lang;
-        }
-
-        function saveSettings() {
-            const key = document.getElementById('input-api-key').value.trim();
-            const lang = document.getElementById('select-language').value;
-            localStorage.setItem('gemini_api_key', key);
-            localStorage.setItem('app_lang', lang);
-            alert("Settings Saved Successfully!");
-        }
-
-        async function handleVoiceCaptureStart(e) {
-            e.preventDefault();
-            audioChunks = [];
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                mediaRecorder = new MediaRecorder(stream);
-                mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
-                mediaRecorder.onstop = processCollectedAudioStream;
-                mediaRecorder.start();
-                document.getElementById('btn-mic-trigger').classList.add('recording');
-            } catch (err) {
-                console.error(err);
-                triggerFallbackSpeechAlert("Microphone access denied or unsupported.", "Microphone access denied.");
-            }
-        }
-
-        function handleVoiceCaptureStop(e) {
-            e.preventDefault();
-            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-                mediaRecorder.stop();
-                document.getElementById('btn-mic-trigger').classList.remove('recording');
-            }
-        }
-
-        async function processCollectedAudioStream() {
-            const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
-            showSystemLoader(true, "Processing Voice Command...");
-
-            try {
-                const base64Audio = await convertBlobToBase64String(audioBlob);
-                const cleanBase64 = base64Audio.replace(/^data:.+;base64,/, '');
-
-                const geminiPayload = {
-                    contents: [{
-                        parts: [
-                            { text: systemExtractionPrompt },
-                            { inlineData: { mimeType: "audio/wav", data: cleanBase64 } }
-                        ]
-                    }]
-                };
-
-                const responseData = await queryGeminiExecutionEngine(geminiPayload);
-                parseAndRouteExtractedTransactionPayload(responseData);
-            } catch (error) {
-                handleSystemPipelineFailure(error);
-            } finally {
-                showSystemLoader(false);
-            }
-        }
-
-        async function handleCameraFileSelection(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            showSystemLoader(true, "Processing Document Image...");
-            try {
-                const base64ImgFull = await convertBlobToBase64String(file);
-                activePhotoBase64 = base64ImgFull;
-                const cleanBase64 = base64ImgFull.replace(/^data:.+;base64,/, '');
-
-                const geminiPayload = {
-                    contents: [{
-                        parts: [
-                            { text: systemExtractionPrompt },
-                            { inlineData: { mimeType: file.type, data: cleanBase64 } }
-                        ]
-                    }]
-                };
-
-                const responseData = await queryGeminiExecutionEngine(geminiPayload);
-                parseAndRouteExtractedTransactionPayload(responseData);
-            } catch (error) {
-                handleSystemPipelineFailure(error);
-            } finally {
-                showSystemLoader(false);
-                e.target.value = '';
-            }
-        }
-
-        async function queryGeminiExecutionEngine(payload) {
-            const apiKey = localStorage.getItem('gemini_api_key');
-            if (!apiKey) throw new Error("API_KEY_MISSING");
-            
-            const targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-            const response = await fetch(targetUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            if(!response.ok) throw new Error(`API_RESPONSE_ERROR_STATUS_${response.status}`);
-            return await response.json();
-        }
-
-        function parseAndRouteExtractedTransactionPayload(apiRawResult) {
-            try {
-                let rawText = apiRawResult.contents[0].parts[0].text.trim();
-                rawText = rawText.replace(/^```json/, '').replace(/```$/, '').trim();
-                const parsedObject = JSON.parse(rawText);
-                if(!parsedObject.amount || isNaN(parsedObject.amount)) throw new Error("INVALID_DATA_ATTRIBUTES");
-
-                activeExtractedPayload = parsedObject;
-                initiateUserConfirmationSequence();
-            } catch(e) {
-                throw new Error("EXTRACTION_INTEGRITY_FAULT");
-            }
-        }
-
-        function initiateUserConfirmationSequence() {
-            editingModeActive = false;
-            document.getElementById('edit-fields-container').style.display = "none";
-            document.getElementById('confirmation-details-display').style.display = "block";
-
-            const containerImg = document.getElementById('confirmation-preview-img-container');
-            containerImg.innerHTML = '';
-            if(activePhotoBase64) {
-                const thumb = document.createElement('img');
-                thumb.src = activePhotoBase64;
-                containerImg.appendChild(thumb);
-            }
-
-            updateConfirmationVisualDisplayElements();
-            document.getElementById('modal-confirmation').classList.add('active');
-            speakExtractedPayloadAudioStream();
-        }
-
-        function updateConfirmationVisualDisplayElements() {
-            const displayDiv = document.getElementById('confirmation-details-display');
-            displayDiv.innerHTML = `
-                <strong>Type:</strong> ${activeExtractedPayload.type.toUpperCase()}<br>
-                <strong>Item:</strong> ${activeExtractedPayload.item || '---'}<br>
-                <strong>Amount:</strong> <span style="font-size:26px; font-weight:800; color:var(--primary)">₹${activeExtractedPayload.amount}</span><br>
-                <strong>Qty:</strong> ${activeExtractedPayload.quantity || ''} ${activeExtractedPayload.unit || ''}<br>
-                <strong>Note:</strong> ${activeExtractedPayload.notes || '---'}
-            `;
-        }
-
-        function toggleManualCorrectionFields() {
-            if(!editingModeActive) {
-                editingModeActive = true;
-                document.getElementById('confirmation-details-display').style.display = "none";
-                document.getElementById('edit-fields-container').style.display = "flex";
-                
-                document.getElementById('edit-item').value = activeExtractedPayload.item;
-                document.getElementById('edit-amount').value = activeExtractedPayload.amount;
-                document.getElementById('edit-type').value = activeExtractedPayload.type;
-                document.getElementById('btn-modal-edit').innerHTML = `<i class="fa-solid fa-square-check"></i> Apply Changes`;
-            } else {
-                activeExtractedPayload.item = document.getElementById('edit-item').value;
-                activeExtractedPayload.amount = parseFloat(document.getElementById('edit-amount').value) || 0;
-                activeExtractedPayload.type = document.getElementById('edit-type').value;
-                
-                editingModeActive = false;
-                document.getElementById('edit-fields-container').style.display = "none";
-                document.getElementById('confirmation-details-display').style.display = "block";
-                document.getElementById('btn-modal-edit').innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Edit`;
-                
-                updateConfirmationVisualDisplayElements();
-                speakExtractedPayloadAudioStream();
-            }
-        }
-
-        function speakExtractedPayloadAudioStream() {
-            const languageCode = localStorage.getItem('app_lang') || 'te-IN';
-            let amountVal = activeExtractedPayload.amount;
-            let productVal = activeExtractedPayload.item;
-            
-            let englishSpeechString = `${activeExtractedPayload.type} entry extracted for ${productVal || 'items'} amounting to ${amountVal} Rupees.`;
-            let regionalSpeechString = "";
-
-            if (languageCode.startsWith('te')) {
-                regionalSpeechString = `${productVal || ''} మొత్తం ${amountVal} రూపాయలు.`;
-            } else if (languageCode.startsWith('hi')) {
-                regionalSpeechString = `${productVal || ''} कुल रकम ${amountVal} रुपए है.`;
-            } else if (languageCode.startsWith('mr')) {
-                regionalSpeechString = `${productVal || ''} एकूण रक्कम ${amountVal} रुपये आहे.`;
-            } else {
-                regionalSpeechString = englishSpeechString;
-            }
-            
-            executeBilingualSpeechSynthesis(regionalSpeechString, englishSpeechString);
-        }
-
-        function saveActivePayloadToStorage() {
-            if(editingModeActive) toggleManualCorrectionFields();
-            
-            if (activePhotoBase64) activeExtractedPayload.photo = activePhotoBase64;
-            activeExtractedPayload.id = Date.now().toString();
-            if(!activeExtractedPayload.date) activeExtractedPayload.date = new Date().toISOString();
-
-            appEntries.unshift(activeExtractedPayload);
-            localStorage.setItem('biz_entries', JSON.stringify(appEntries));
-            
-            closeConfirmationModalWindow();
-            refreshFinancialLedgerUI();
-            calculateAndRefreshProfitsDashboard();
-
-            activeExtractedPayload = null;
-            activePhotoBase64 = null;
-            
-            triggerFallbackSpeechAlert("Saved successfully.", "Saved successfully.");
-        }
-
-        function closeConfirmationModalWindow() {
-            document.getElementById('modal-confirmation').classList.remove('active');
-            activeExtractedPayload = null;
-            activePhotoBase64 = null;
-        }
-
-        function deleteLedgerRecordEntry(recordId) {
-            if(confirm("Are you sure you want to delete this?")) {
-                appEntries = appEntries.filter(item => item.id !== recordId);
-                localStorage.setItem('biz_entries', JSON.stringify(appEntries));
-                refreshFinancialLedgerUI();
-                calculateAndRefreshProfitsDashboard();
-                triggerFallbackSpeechAlert("Deleted.", "Entry deleted.");
-            }
-        }
-
-        function setPLFilter(filterType) {
-            currentFilter = filterType;
-            document.querySelectorAll('.chip').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
-            calculateAndRefreshProfitsDashboard();
-            executeBilingualSpeechSynthesis(currentPAndLSummaryText.regional, currentPAndLSummaryText.english);
-        }
-
-        function calculateAndRefreshProfitsDashboard() {
-            const now = new Date();
-            let totalSales = 0, totalPurchases = 0, totalExpenses = 0, totalCommissions = 0;
-
-            const filteredRecords = appEntries.filter(entry => {
-                const entryDate = new Date(entry.date);
-                if (currentFilter === 'today') return entryDate.toDateString() === now.toDateString();
-                if (currentFilter === 'week') return entryDate >= new Date().setDate(now.getDate() - 7);
-                if (currentFilter === 'month') return entryDate.getMonth() === now.getMonth() && entryDate.getFullYear() === now.getFullYear();
-                return true;
-            });
-
-            filteredRecords.forEach(e => {
-                const amt = parseFloat(e.amount) || 0;
-                if(e.type === 'sale') totalSales += amt;
-                else if(e.type === 'purchase') totalPurchases += amt;
-                else if(e.type === 'expense') totalExpenses += amt;
-                else if(e.type === 'commission') totalCommissions += amt;
-            });
-
-            const totalIncome = totalSales + totalCommissions;
-            const totalOutflow = totalPurchases + totalExpenses;
-            const netProfitValue = totalIncome - totalOutflow;
-
-            document.getElementById('txt-sales-value').innerText = `₹${totalSales}`;
-            document.getElementById('txt-purchases-value').innerText = `₹${totalPurchases}`;
-            document.getElementById('txt-expenses-value').innerText = `₹${totalExpenses}`;
-            document.getElementById('txt-comm-value').innerText = `₹${totalCommissions}`;
-            
-            const netField = document.getElementById('txt-net-value');
-            netField.innerText = `₹${Math.abs(netProfitValue)}`;
-            
-            const netCard = document.getElementById('card-net-profit');
-            netCard.classList.remove('income-border', 'expense-border');
-            
-            const regionalLanguageCode = localStorage.getItem('app_lang') || 'te-IN';
-            let summaryStringRegional = "";
-            let summaryStringEnglish = `For this period, your net ${netProfitValue >= 0 ? 'profit' : 'loss'} is ${Math.abs(netProfitValue)} Rupees.`;
-
-            if (netProfitValue >= 0) {
-                netCard.classList.add('income-border');
-                netField.style.color = "var(--income)";
-                if (regionalLanguageCode.startsWith('te')) summaryStringRegional = `ఈ కాలంలో మీకు ${netProfitValue} రూపాయల లాభం వచ్చింది.`;
-                else if (regionalLanguageCode.startsWith('hi')) summaryStringRegional = `इस अवधि में आपको कुल ${netProfitValue} रुपए का लाभ हुआ है.`;
-                else if (regionalLanguageCode.startsWith('mr')) summaryStringRegional = `या काळात तुम्हाला एकूण ${netProfitValue} रुपये नफा झाला आहे.`;
-            } else {
-                netCard.classList.add('expense-border');
-                netField.style.color = "var(--expense)";
-                if (regionalLanguageCode.startsWith('te')) summaryStringRegional = `ఈ కాలంలో మీకు ${Math.abs(netProfitValue)} రూపాయల నష్టం వచ్చింది.`;
-                else if (regionalLanguageCode.startsWith('hi')) summaryStringRegional = `इस अवधि में आपको कुल ${Math.abs(netProfitValue)} रुपए का नुकसान हुआ है.`;
-                else if (regionalLanguageCode.startsWith('mr')) summaryStringRegional = `या काळात तुम्हाला एकूण ${Math.abs(netProfitValue)} रुपये तोटा झाला आहे.`;
-            }
-
-            currentPAndLSummaryText.regional = summaryStringRegional || summaryStringEnglish;
-            currentPAndLSummaryText.english = summaryStringEnglish;
-
-            const dynamicComparisonContainer = document.getElementById('comparison-container');
-            dynamicComparisonContainer.innerHTML = '';
-            
-            if (currentFilter === 'month') {
-                const comparisonStats = calculateLastMonthComparisonData();
-                if(comparisonStats) {
-                    const badge = document.createElement('div');
-                    badge.className = `comparison-badge ${comparisonStats.performanceUp ? 'badge-up' : 'badge-down'}`;
-                    badge.innerHTML = `<i class="fa-solid ${comparisonStats.performanceUp ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down'}"></i> ${comparisonStats.percentDiff}% vs Last Month`;
-                    dynamicComparisonContainer.appendChild(badge);
-                }
-            }
-        }
-
-        function calculateLastMonthComparisonData() {
-            const now = new Date();
-            const currentMonth = now.getMonth();
-            const currentYear = now.getFullYear();
-            
-            let lastMonth = currentMonth - 1;
-            let lastMonthYear = currentYear;
-            if (lastMonth < 0) {
-                lastMonth = 11;
-                lastMonthYear -= 1;
-            }
-
-            let curMonthNet = 0;
-            let prevMonthNet = 0;
-
-            appEntries.forEach(e => {
-                const d = new Date(e.date);
-                const amt = parseFloat(e.amount) || 0;
-                const factor = (e.type === 'sale' || e.type === 'commission') ? 1 : -1;
-                
-                if(d.getMonth() === currentMonth && d.getFullYear() === currentYear) curMonthNet += (amt * factor);
-                else if(d.getMonth() === lastMonth && d.getFullYear() === lastMonthYear) prevMonthNet += (amt * factor);
-            });
-
-            if (prevMonthNet === 0) return null;
-            
-            const rawDiff = curMonthNet - prevMonthNet;
-            const percentDiff = Math.min(Math.round((Math.abs(rawDiff) / Math.abs(prevMonthNet)) * 100), 999);
-            
-            return { percentDiff: percentDiff, performanceUp: rawDiff >= 0 };
-        }
-
-        function speakCurrentNetProfit() {
-            executeBilingualSpeechSynthesis(currentPAndLSummaryText.regional, currentPAndLSummaryText.english);
-        }
-
-        function refreshFinancialLedgerUI() {
-            const container = document.getElementById('ledger-items-container');
-            container.innerHTML = '';
-
-            if (appEntries.length === 0) {
-                container.innerHTML = `<div style="text-align:center; color:var(--text-sub); margin-top:40px; font-weight:bold; font-size:18px;">Ledger is empty.</div>`;
-                return;
-            }
-
-            const iconMap = {
-                sale: { icon: 'fa-arrow-trend-up', color: 'var(--income)' },
-                purchase: { icon: 'fa-basket-shopping', color: 'var(--expense)' },
-                expense: { icon: 'fa-truck-sharing', color: 'var(--expense)' },
-                commission: { icon: 'fa-percent', color: 'var(--income)' }
-            };
-
-            appEntries.forEach(item => {
-                const elementWrapper = document.createElement('div');
-                elementWrapper.className = "ledger-item";
-                
-                const configurationMeta = iconMap[item.type] || { icon: 'fa-file-invoice-dash', color: '#999' };
-                const formattedDisplayDate = new Date(item.date).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
-
-                let leftMediaBlockHtml = `<div class="ledger-icon-wrapper" style="background-color: ${configurationMeta.color}"><i class="fa-solid ${configurationMeta.icon}"></i></div>`;
-                if(item.photo) {
-                    leftMediaBlockHtml = `<img src="${item.photo}" style="width:50px; height:50px; border-radius:10px; object-fit:cover;" onclick="zoomLedgerPhotoElement('${item.photo}')">`;
-                }
-
-                elementWrapper.innerHTML = `
-                    <div class="ledger-left speakable-metric" onclick="speakLedgerItemRowDetails('${item.item}', '${item.type}', ${item.amount})">
-                        ${leftMediaBlockHtml}
-                        <div class="ledger-details">
-                            <div>${item.item || 'Item'}</div>
-                            <div>${formattedDisplayDate} ${item.quantity ? `• ${item.quantity} ${item.unit || ''}` : ''}</div>
-                        </div>
-                    </div>
-                    <div class="ledger-right">
-                        <span class="ledger-amt" style="color: ${configurationMeta.color}">₹${item.amount}</span>
-                        <button class="delete-btn" onclick="deleteLedgerRecordEntry('${item.id}')"><i class="fa-solid fa-trash-can"></i></button>
-                    </div>
-                `;
-                container.appendChild(elementWrapper);
-            });
-        }
-
-        function speakLedgerItemRowDetails(itemName, itemType, amount) {
-            const lang = localStorage.getItem('app_lang') || 'te-IN';
-            let statementEnglish = `${itemName || 'Item'} under ${itemType} valued at ${amount} Rupees.`;
-            let statementRegional = "";
-
-            if (lang.startsWith('te')) statementRegional = `${itemName || ''} ${amount} రూపాయలు.`;
-            else if (lang.startsWith('hi')) statementRegional = `${itemName || ''} कुल ${amount} रुपए.`;
-            else if (lang.startsWith('mr')) statementRegional = `${itemName || ''} एकूण ${amount} रुपये.`;
-            
-            executeBilingualSpeechSynthesis(statementRegional || statementEnglish, statementEnglish);
-        }
-
-        function zoomLedgerPhotoElement(photoBase64Source) {
-            const overlay = document.createElement('div');
-            overlay.style = "position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.9); z-index:1000; display:flex; justify-content:center; align-items:center; padding:20px;";
-            overlay.onclick = () => overlay.remove();
-            
-            const bigImg = document.createElement('img');
-            bigImg.src = photoBase64Source;
-            bigImg.style = "max-width:100%; max-height:90vh; border-radius:10px; box-shadow:0 0 20px rgba(255,255,255,0.2);";
-            
-            overlay.appendChild(bigImg);
-            document.body.appendChild(overlay);
-        }
-
-        function executeBilingualSpeechSynthesis(regionalText, englishText) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const targetRegionalLocale = localStorage.getItem('app_lang') || 'te-IN';
-                
-                const utteranceRegional = new SpeechSynthesisUtterance(regionalText);
-                utteranceRegional.lang = targetRegionalLocale;
-                utteranceRegional.rate = 0.95;
-
-                const utteranceEnglish = new SpeechSynthesisUtterance(englishText);
-                utteranceEnglish.lang = 'en-US';
-                utteranceEnglish.rate = 1.0;
-
-                utteranceRegional.onend = () => {
-                    setTimeout(() => {
-                        window.speechSynthesis.speak(utteranceEnglish);
-                    }, 300);
-                };
-                window.speechSynthesis.speak(utteranceRegional);
-            }
-        }
-
-        function speakTextContent(elementContainerNode) {
-            executeBilingualSpeechSynthesis(elementContainerNode.innerText.replace('\n', ': '), "");
-        }
-
-        function triggerFallbackSpeechAlert(regionalMsg, englishMsg) {
-            executeBilingualSpeechSynthesis(regionalMsg, englishMsg);
-        }
-
-        function convertBlobToBase64String(blobObject) {
-            return new Promise((resolve, reject) => {
-                const readerInstance = new FileReader();
-                readerInstance.onloadend = () => resolve(readerInstance.result);
-                readerInstance.onerror = reject;
-                readerInstance.readAsDataURL(blobObject);
-            });
-        }
-
-        function showSystemLoader(shouldDisplayVisible, textStatusMessageHtml = "") {
-            const loader = document.getElementById('system-loader');
-            const statusLabelText = document.getElementById('loader-text-status');
-            if(textStatusMessageHtml) statusLabelText.innerHTML = textStatusMessageHtml;
-            if (shouldDisplayVisible) loader.classList.add('active'); else loader.classList.remove('active');
-        }
-
-        function handleSystemPipelineFailure(errorObject) {
-            let regionalFaultMsg = "An error occurred. Please try again.";
-            let englishFaultMsg = "An error occurred. Please check your AI key and connection.";
-            if (errorObject.message === "API_KEY_MISSING") {
-                regionalFaultMsg = "Please configure your AI key in Setup.";
-                englishFaultMsg = "Please configure your Gemini API key in Setup.";
-            }
-            triggerFallbackSpeechAlert(regionalFaultMsg, englishFaultMsg);
-            alert(`${englishFaultMsg}`);
-        }
-
-        function exportData(formatType) {
-            if (appEntries.length === 0) return alert("No data to export.");
-            let exportContentBlob;
-            let fileExtensionName = "";
-
-            if (formatType === 'json') {
-                const cleanedDataExportCollection = appEntries.map(({photo, ...remainderProperties}) => remainderProperties);
-                exportContentBlob = new Blob([JSON.stringify(cleanedDataExportCollection, null, 2)], { type: 'application/json' });
-                fileExtensionName = "ledger_backup.json";
-            } else if (formatType === 'csv') {
-                const csvHeaderColumnsRow = ["ID", "Type", "Item", "Quantity", "Unit", "Rate", "Amount", "Date", "Notes"];
-                const csvContentRowsData = appEntries.map(e => [
-                    e.id, e.type, e.item || '', e.quantity || '', e.unit || '', e.rate || '', e.amount, e.date, (e.notes || '').replace(/,/g, ' ')
-                ]);
-                const matrixContentString = [csvHeaderColumnsRow, ...csvContentRowsData].map(row => row.join(",")).join("\n");
-                exportContentBlob = new Blob([matrixContentString], { type: 'text/csv;charset=utf-8;' });
-                fileExtensionName = "ledger_spreadsheet.csv";
-            }
-
-            const downloadAnchorElementElement = document.createElement('a');
-            downloadAnchorElementElement.href = URL.createObjectURL(exportContentBlob);
-            downloadAnchorElementElement.setAttribute('download', fileExtensionName);
-            document.body.appendChild(downloadAnchorElementElement);
-            downloadAnchorElementElement.click();
-            document.body.removeChild(downloadAnchorElementElement);
-        }
-    </script>
+<div id="app">
+<header><span>🍎 Fruit Trading</span><button class="icon-btn" id="headerSettings">⚙️</button></header>
+<main id="mainContent">
+<div id="tabHome" class="tab-content">
+<div class="home-grid">
+<button class="big-btn btn-mic" id="btnMic"><span class="btn-icon">🎤</span><span>Speak</span></button>
+<button class="big-btn btn-cam" id="btnCam"><span class="btn-icon">📷</span><span>Photo</span></button>
+</div>
+<p class="home-hint">Tap 🎤 to speak or 📷 to take a photo of a receipt</p>
+<p class="home-hint" id="apiKeyWarning" style="color:var(--red);font-weight:700;display:none;">⚠️ Please set your API key in Settings first!</p>
+<input type="file" id="fileInput" accept="image/*" capture="environment" class="hidden">
+</div>
+<div id="tabLedger" class="tab-content hidden"><div id="ledgerList"></div></div>
+<div id="tabPL" class="tab-content hidden">
+<div class="pl-header"><h2 id="plTitle">This Month</h2><button class="speaker-btn" id="btnSpeakPL">🔊</button></div>
+<div class="pl-filters" id="plFilters">
+<button data-range="today">Today</button><button data-range="week">This Week</button><button data-range="month" class="active">This Month</button><button data-range="custom">Custom</button>
+</div>
+<div id="customRange" class="hidden" style="margin-bottom:16px;">
+<div class="settings-card">
+<div class="form-row"><label>From</label><input type="date" id="dateFrom"></div>
+<div class="form-row"><label>To</label><input type="date" id="dateTo"></div>
+<button class="save-btn" id="btnApplyRange">Apply</button>
+</div>
+</div>
+<div id="plCards"></div>
+<div id="monthCompare" class="hidden">
+<div class="settings-card center"><div style="font-size:16px;color:var(--muted);">vs Last Month</div><div class="month-compare" id="monthCompareContent"></div></div>
+</div>
+</div>
+<div id="tabSettings" class="tab-content hidden">
+<div class="settings-card">
+<label>🔑 API Key (Groq)</label>
+<input type="text" id="apiKeyInput" placeholder="Paste your Groq API key here (e.g., gsk_...)">
+<button class="save-btn" id="btnSaveKey">Save Key</button>
+</div>
+<div class="settings-card">
+<label>🌐 Language</label>
+<select id="langSelect">
+<option value="en">English</option><option value="ta">Tamil (தமிழ்)</option><option value="hi">Hindi (हिन्दी)</option><option value="te">Telugu (తెలుగు)</option><option value="mr">Marathi (मराठी)</option><option value="bn">Bengali (বাংলা)</option><option value="gu">Gujarati (ગુજરાતી)</option><option value="kn">Kannada (ಕನ್ನಡ)</option><option value="ml">Malayalam (മലയാളം)</option><option value="pa">Punjabi (ਪੰਜਾਬੀ)</option><option value="ur">Urdu (اردو)</option>
+</select>
+<button class="save-btn" id="btnSaveLang">Save Language</button>
+</div>
+<div class="settings-card">
+<label>⚠️ Danger Zone</label>
+<button class="save-btn" id="btnClearAll" style="background:var(--red);">Clear All Data</button>
+</div>
+</div>
+<div id="tabExport" class="tab-content hidden">
+<h2 style="margin-bottom:8px;">Export Data</h2>
+<p style="color:var(--muted);margin-bottom:16px;">Download all your entries</p>
+<div class="export-btns">
+<button class="btn-csv" id="btnExportCSV"><span>📄</span><span>Download CSV</span></button>
+<button class="btn-json" id="btnExportJSON"><span>💾</span><span>Download JSON</span></button>
+</div>
+</div>
+<div id="confirmView" class="tab-content hidden">
+<h2 style="margin-bottom:12px;">✅ Check Entry</h2>
+<div class="confirm-card" id="confirmCard"></div>
+<div class="confirm-actions">
+<button class="btn-confirm" id="btnConfirmSave">Save</button>
+<button class="btn-edit" id="btnConfirmEdit">Edit</button>
+<button class="btn-cancel" id="btnConfirmCancel">Cancel</button>
+</div>
+</div>
+</main>
+<nav class="tab-bar">
+<button class="tab-btn active" data-tab="tabHome"><span class="tab-icon">🏠</span><span>Home</span></button>
+<button class="tab-btn" data-tab="tabLedger"><span class="tab-icon">📒</span><span>Ledger</span></button>
+<button class="tab-btn" data-tab="tabPL"><span class="tab-icon">💰</span><span>P&L</span></button>
+<button class="tab-btn" data-tab="tabExport"><span class="tab-icon">📥</span><span>Export</span></button>
+</nav>
+<div id="recordingOverlay" class="overlay hidden">
+<div class="overlay-box"><div class="pulse-ring">🎤</div><p>Listening...</p><button class="stop-btn" id="btnStopRecord">Stop</button></div>
+</div>
+<div id="processingOverlay" class="overlay hidden">
+<div class="overlay-box"><div class="spinner"></div><p>Thinking...</p></div>
+</div>
+<div id="editModal" class="modal-overlay hidden">
+<div class="modal-box">
+<h3>✏️ Edit Entry</h3>
+<div class="form-row"><label>Type</label><select id="editType"><option value="purchase">Purchase</option><option value="expense">Expense</option><option value="commission">Commission</option><option value="sale">Sale</option></select></div>
+<div class="form-row"><label>Item</label><input type="text" id="editItem"></div>
+<div class="form-row"><label>Quantity</label><input type="number" id="editQty" step="any"></div>
+<div class="form-row"><label>Unit</label><input type="text" id="editUnit" placeholder="kg, box, dozen"></div>
+<div class="form-row"><label>Rate (per unit)</label><input type="number" id="editRate" step="any"></div>
+<div class="form-row"><label>Total Amount</label><input type="number" id="editAmount" step="any"></div>
+<div class="form-row"><label>Date</label><input type="date" id="editDate"></div>
+<div class="form-row"><label>Notes</label><input type="text" id="editNotes"></div>
+<div class="modal-actions"><button class="btn-confirm" id="btnEditSave">Save</button><button class="btn-cancel" id="btnEditCancel">Cancel</button></div>
+</div>
+</div>
+</div>
+<script>
+/* FRUIT TRADING APP - Single File HTML/CSS/JS. No build tools, no backend. Vanilla JS only.
+   Uses Groq API (OpenAI-compatible) for voice/photo processing. Uses Web Speech API for TTS.
+   Uses localStorage for persistence. */
+
+const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_MODEL = "llama-3.3-70b-versatile";
+// NOTE: No API key is hardcoded. User must enter it in Settings on first use.
+
+const LANG_MAP = { en: "en-IN", ta: "ta-IN", hi: "hi-IN", te: "te-IN", mr: "mr-IN", bn: "bn-IN", gu: "gu-IN", kn: "kn-IN", ml: "ml-IN", pa: "pa-IN", ur: "ur-IN" };
+const TYPE_ICONS = { purchase: "🛒", expense: "💸", commission: "🤝", sale: "💵" };
+const TYPE_LABELS = { purchase: "Purchase", expense: "Expense", commission: "Commission", sale: "Sale" };
+
+let entries = [], pendingEntry = null, pendingPhoto = null, mediaRecorder = null, audioChunks = [];
+let currentTab = "tabHome", plRange = "month", plCustomFrom = null, plCustomTo = null;
+let lastPLSummary = "", lastPLSummaryLang = "", editingId = null;
+
+function init() {
+  loadData(); loadSettings(); bindEvents(); renderLedger(); renderPL();
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("dateFrom").value = today;
+  document.getElementById("dateTo").value = today;
+  if (!localStorage.getItem("ft_apiKey")) {
+    const warn = document.getElementById("apiKeyWarning");
+    if (warn) warn.style.display = "block";
+  }
+}
+function loadData() { try { const raw = localStorage.getItem("ft_entries"); if (raw) entries = JSON.parse(raw); } catch (e) { entries = []; } }
+function saveData() { localStorage.setItem("ft_entries", JSON.stringify(entries)); }
+function loadSettings() {
+  const key = localStorage.getItem("ft_apiKey");
+  document.getElementById("apiKeyInput").value = key || "";
+  const lang = localStorage.getItem("ft_lang") || "ta";
+  document.getElementById("langSelect").value = lang;
+}
+function saveSettings() {
+  const key = document.getElementById("apiKeyInput").value.trim();
+  if (key) localStorage.setItem("ft_apiKey", key);
+  const lang = document.getElementById("langSelect").value;
+  localStorage.setItem("ft_lang", lang);
+}
+
+function bindEvents() {
+  document.querySelectorAll(".tab-btn").forEach(btn => { btn.addEventListener("click", () => switchTab(btn.dataset.tab)); });
+  document.getElementById("headerSettings").addEventListener("click", () => switchTab("tabSettings"));
+  document.getElementById("btnMic").addEventListener("click", startVoiceEntry);
+  document.getElementById("btnCam").addEventListener("click", () => document.getElementById("fileInput").click());
+  document.getElementById("fileInput").addEventListener("change", handlePhotoSelect);
+  document.getElementById("btnStopRecord").addEventListener("click", stopVoiceEntry);
+  document.getElementById("btnConfirmSave").addEventListener("click", confirmSave);
+  document.getElementById("btnConfirmEdit").addEventListener("click", confirmEdit);
+  document.getElementById("btnConfirmCancel").addEventListener("click", confirmCancel);
+  document.querySelectorAll("#plFilters button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#plFilters button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active"); plRange = btn.dataset.range;
+      document.getElementById("customRange").classList.toggle("hidden", plRange !== "custom");
+      renderPL();
+    });
+  });
+  document.getElementById("btnApplyRange").addEventListener("click", () => { plCustomFrom = document.getElementById("dateFrom").value; plCustomTo = document.getElementById("dateTo").value; renderPL(); });
+  document.getElementById("btnSpeakPL").addEventListener("click", () => speakLastPL());
+  document.getElementById("btnSaveKey").addEventListener("click", () => { saveSettings(); speakText("API key saved", "en"); alert("API Key saved!"); });
+  document.getElementById("btnSaveLang").addEventListener("click", () => {
+    saveSettings(); const lang = document.getElementById("langSelect").value;
+    const msgs = { en: "Language saved", ta: "மொழி சேமிக்கப்பட்டது", hi: "भाषा सहेजी गई" };
+    speakText(msgs[lang] || "Language saved", lang); alert("Language saved!");
+  });
+  document.getElementById("btnClearAll").addEventListener("click", () => {
+    if (confirm("Delete ALL data? This cannot be undone!")) { entries = []; saveData(); renderLedger(); renderPL(); speakText("All data cleared", "en"); }
+  });
+  document.getElementById("btnExportCSV").addEventListener("click", exportCSV);
+  document.getElementById("btnExportJSON").addEventListener("click", exportJSON);
+  document.getElementById("btnEditSave").addEventListener("click", saveEdit);
+  document.getElementById("btnEditCancel").addEventListener("click", () => { document.getElementById("editModal").classList.add("hidden"); editingId = null; });
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+  document.getElementById(tabId).classList.remove("hidden");
+  document.querySelectorAll(".tab-btn").forEach(btn => { btn.classList.toggle("active", btn.dataset.tab === tabId); });
+  currentTab = tabId; if (tabId === "tabLedger") renderLedger(); if (tabId === "tabPL") renderPL();
+}
+
+async function startVoiceEntry() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) { showError("Voice recording not supported on this device."); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = []; mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = () => { stream.getTracks().forEach(t => t.stop()); processVoiceAudio(); };
+    mediaRecorder.start(); document.getElementById("recordingOverlay").classList.remove("hidden");
+  } catch (err) { showError("Could not access microphone. Please allow permission."); }
+}
+function stopVoiceEntry() { if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop(); document.getElementById("recordingOverlay").classList.add("hidden"); }
+async function processVoiceAudio() {
+  const blob = new Blob(audioChunks, { type: "audio/webm" }); showProcessing(true);
+  try { const base64Audio = await blobToBase64(blob); const result = await callGroqWithAudio(base64Audio); handleExtractedResult(result); }
+  catch (err) { showError("Could not understand. Please try again."); console.error(err); }
+  finally { showProcessing(false); }
+}
+
+function handlePhotoSelect(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    pendingPhoto = ev.target.result; showProcessing(true);
+    try { const result = await callGroqWithImage(pendingPhoto); handleExtractedResult(result); }
+    catch (err) { showError("Could not read the photo. Please try again."); console.error(err); }
+    finally { showProcessing(false); }
+  };
+  reader.readAsDataURL(file); e.target.value = "";
+}
+
+function getApiKey() {
+  const key = localStorage.getItem("ft_apiKey");
+  if (!key) { showError("Please set your Groq API key in Settings first!"); switchTab("tabSettings"); throw new Error("No API key configured"); }
+  return key;
+}
+
+async function callGroqWithAudio(base64Audio) {
+  const payload = {
+    model: GROQ_MODEL,
+    messages: [
+      { role: "system", content: getExtractionPrompt() },
+      { role: "user", content: [
+          { type: "text", text: "Transcribe this audio and extract the business entry details." },
+          { type: "input_audio", input_audio: { data: base64Audio.split(",")[1], format: "webm" } }
+        ] }
+    ],
+    response_format: { type: "json_object" }, temperature: 0.2
+  };
+  return await groqRequest(payload);
+}
+
+async function callGroqWithImage(base64Image) {
+  const imageData = base64Image.includes(",") ? base64Image.split(",")[1] : base64Image;
+  const payload = {
+    model: GROQ_MODEL,
+    messages: [
+      { role: "system", content: getExtractionPrompt() },
+      { role: "user", content: [
+          { type: "text", text: "Read this receipt/photo and extract the business entry details." },
+          { type: "image_url", image_url: { url: "data:image/jpeg;base64," + imageData } }
+        ] }
+    ],
+    response_format: { type: "json_object" }, temperature: 0.2
+  };
+  return await groqRequest(payload);
+}
+
+async function groqRequest(payload) {
+  const res = await fetch(GROQ_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + getApiKey() },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) { const errText = await res.text(); throw new Error("Groq API error: " + res.status + " - " + errText); }
+  const data = await res.json();
+  const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (!content) throw new Error("Empty response from API");
+  try { return JSON.parse(content); }
+  catch (e) {
+    const match = content.match(/```json\s*([\s\S]*?)```/);
+    if (match) return JSON.parse(match[1].trim());
+    throw new Error("Invalid JSON response: " + content);
+  }
+}
+
+function getExtractionPrompt() {
+  return "You are a helpful assistant for a fruit trading business. Extract structured data from the user's input (voice or photo of receipt).\n\nReturn ONLY a valid JSON object with these fields:\n- type: one of \"purchase\", \"expense\", \"commission\", \"sale\"\n- item: the fruit name or expense category (e.g., \"Mango\", \"Transport\", \"Labor\", \"Rent\")\n- quantity: number or null\n- unit: string or null (e.g., \"kg\", \"box\", \"dozen\", \"bag\")\n- rate: number or null (price per unit)\n- amount: number (total amount in rupees, REQUIRED)\n- date: ISO date string (YYYY-MM-DD), use today's date if not specified\n- notes: any extra info or null\n\nRules:\n- If the user says \"bought 50 kg mangoes at 80 rupees per kg\", type=\"purchase\", item=\"Mango\", quantity=50, unit=\"kg\", rate=80, amount=4000\n- If the user says \"paid 500 for transport\", type=\"expense\", item=\"Transport\", amount=500\n- If the user says \"sold 30 kg apples for 150 per kg\", type=\"sale\", item=\"Apple\", quantity=30, unit=\"kg\", rate=150, amount=4500\n- If the user says \"commission 200\", type=\"commission\", item=\"Commission\", amount=200\n- For expenses: item should describe what the expense is for (transport, labor, rent, packing, etc.)\n- Always calculate amount = quantity * rate if both are present, otherwise use the stated total amount\n- Today's date is " + new Date().toISOString().split("T")[0] + "\n- Respond ONLY with the JSON object, no extra text.";
+}
+
+function handleExtractedResult(result) {
+  if (!result || typeof result !== "object") { showError("Could not understand. Please try again."); return; }
+  const entry = {
+    id: Date.now().toString(),
+    type: ["purchase","expense","commission","sale"].includes(result.type) ? result.type : "expense",
+    item: result.item || "Unknown",
+    quantity: result.quantity !== undefined ? parseFloat(result.quantity) : null,
+    unit: result.unit || null,
+    rate: result.rate !== undefined ? parseFloat(result.rate) : null,
+    amount: parseFloat(result.amount) || 0,
+    date: result.date || new Date().toISOString().split("T")[0],
+    notes: result.notes || "",
+    photo: pendingPhoto || null,
+    createdAt: new Date().toISOString()
+  };
+  pendingEntry = entry; showConfirm(entry);
+}
+function showConfirm(entry) {
+  const card = document.getElementById("confirmCard");
+  let html = "";
+  if (entry.photo) { html += '<img src="' + entry.photo + '" class="thumb" alt="Receipt photo">'; }
+  html += '<div class="confirm-row"><span class="label">Type</span><span class="value">' + TYPE_LABELS[entry.type] + '</span></div>' +
+    '<div class="confirm-row"><span class="label">Item</span><span class="value">' + escapeHtml(entry.item) + '</span></div>' +
+    '<div class="confirm-row"><span class="label">Quantity</span><span class="value">' + (entry.quantity !== null ? entry.quantity + " " + (entry.unit || "") : "—") + '</span></div>' +
+    '<div class="confirm-row"><span class="label">Rate</span><span class="value">' + (entry.rate !== null ? "₹" + entry.rate + "/" + (entry.unit || "unit") : "—") + '</span></div>' +
+    '<div class="confirm-row"><span class="label">Amount</span><span class="value">₹' + entry.amount + '</span></div>' +
+    '<div class="confirm-row"><span class="label">Date</span><span class="value">' + formatDate(entry.date) + '</span></div>' +
+    (entry.notes ? '<div class="confirm-row"><span class="label">Notes</span><span class="value">' + escapeHtml(entry.notes) + '</span></div>' : '');
+  card.innerHTML = html;
+  document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+  document.getElementById("confirmView").classList.remove("hidden");
+  const lang = localStorage.getItem("ft_lang") || "ta";
+  speakText(buildSpeakText(entry, lang), lang);
+  setTimeout(function() { speakText(buildSpeakText(entry, "en"), "en"); }, 3000);
+}
+
+function buildSpeakText(entry, lang) {
+  if (lang === "ta") {
+    const qty = entry.quantity !== null ? entry.quantity + " " + (entry.unit || "") : "";
+    return TYPE_LABELS[entry.type] + ": " + entry.item + ". " + (qty ? "அளவு: " + qty + ". " : "") + "தொகை: " + entry.amount + " ரூபாய்.";
+  } else if (lang === "hi") {
+    const qty = entry.quantity !== null ? entry.quantity + " " + (entry.unit || "") : "";
+    return TYPE_LABELS[entry.type] + ": " + entry.item + ". " + (qty ? "மாத்ரா: " + qty + ". " : "") + "ராஷி: " + entry.amount + " ருपயे.";
+  } else {
+    const qty = entry.quantity !== null ? entry.quantity + " " + (entry.unit || "") : "";
+    return TYPE_LABELS[entry.type] + ": " + entry.item + ". " + (qty ? "Quantity: " + qty + ". " : "") + "Amount: " + entry.amount + " rupees.";
+  }
+}
+
+function confirmSave() {
+  if (!pendingEntry) return;
+  entries.unshift(pendingEntry); saveData();
+  pendingEntry = null; pendingPhoto = null;
+  speakText("Entry saved", "en"); switchTab("tabHome"); renderLedger(); renderPL();
+}
+function confirmEdit() { if (!pendingEntry) return; editingId = pendingEntry.id; openEditModal(pendingEntry); }
+function confirmCancel() { pendingEntry = null; pendingPhoto = null; switchTab("tabHome"); }
+
+function openEditModal(entry) {
+  document.getElementById("editType").value = entry.type;
+  document.getElementById("editItem").value = entry.item;
+  document.getElementById("editQty").value = entry.quantity !== null ? entry.quantity : "";
+  document.getElementById("editUnit").value = entry.unit || "";
+  document.getElementById("editRate").value = entry.rate !== null ? entry.rate : "";
+  document.getElementById("editAmount").value = entry.amount;
+  document.getElementById("editDate").value = entry.date;
+  document.getElementById("editNotes").value = entry.notes || "";
+  document.getElementById("editModal").classList.remove("hidden");
+}
+function saveEdit() {
+  if (!editingId) return;
+  var updated = {
+    id: pendingEntry.id, type: document.getElementById("editType").value,
+    item: document.getElementById("editItem").value.trim() || "Unknown",
+    quantity: document.getElementById("editQty").value ? parseFloat(document.getElementById("editQty").value) : null,
+    unit: document.getElementById("editUnit").value.trim() || null,
+    rate: document.getElementById("editRate").value ? parseFloat(document.getElementById("editRate").value) : null,
+    amount: parseFloat(document.getElementById("editAmount").value) || 0,
+    date: document.getElementById("editDate").value,
+    notes: document.getElementById("editNotes").value.trim(),
+    photo: pendingEntry.photo, createdAt: pendingEntry.createdAt
+  };
+  pendingEntry = updated; document.getElementById("editModal").classList.add("hidden"); editingId = null; showConfirm(updated);
+}
+
+function renderLedger() {
+  const container = document.getElementById("ledgerList");
+  if (entries.length === 0) { container.innerHTML = '<div class="empty-state">No entries yet.<br>Tap 🎤 or 📷 to add one.</div>'; return; }
+  var html = "";
+  for (var i = 0; i < entries.length; i++) {
+    var e = entries[i];
+    html += '<div class="entry-card type-' + e.type + '" data-id="' + e.id + '">' +
+      '<div class="type-icon">' + TYPE_ICONS[e.type] + '</div>' +
+      '<div class="entry-info"><div class="entry-title">' + escapeHtml(e.item) + '</div>' +
+      '<div class="entry-sub">' + formatDate(e.date) + " " + (e.quantity !== null ? "· " + e.quantity + " " + (e.unit || "") : "") + '</div></div>' +
+      '<div class="entry-amt">₹' + e.amount + '</div>' +
+      (e.photo ? '<img src="' + e.photo + '" class="entry-thumb" alt="">' : '') +
+      '<button class="delete-btn" data-id="' + e.id + '" title="Delete">🗑️</button></div>';
+  }
+  container.innerHTML = html;
+  container.querySelectorAll(".delete-btn").forEach(function(btn) {
+    btn.addEventListener("click", function(ev) {
+      ev.stopPropagation(); var id = btn.dataset.id;
+      if (confirm("Delete this entry?")) { entries = entries.filter(function(x) { return x.id !== id; }); saveData(); renderLedger(); renderPL(); speakText("Entry deleted", "en"); }
+    });
+  });
+  container.querySelectorAll(".entry-card").forEach(function(card) {
+    card.addEventListener("click", function() {
+      var id = card.dataset.id; var entry = entries.find(function(x) { return x.id === id; });
+      if (entry) { var lang = localStorage.getItem("ft_lang") || "ta"; speakText(buildSpeakText(entry, lang), lang); }
+    });
+  });
+}
+
+function renderPL() {
+  var range = getDateRange(plRange); var from = range.from, to = range.to;
+  var filtered = entries.filter(function(e) { return e.date >= from && e.date <= to; });
+  var sales = filtered.filter(function(e) { return e.type === "sale"; }).reduce(function(s, e) { return s + e.amount; }, 0);
+  var purchases = filtered.filter(function(e) { return e.type === "purchase"; }).reduce(function(s, e) { return s + e.amount; }, 0);
+  var expenses = filtered.filter(function(e) { return e.type === "expense"; }).reduce(function(s, e) { return s + e.amount; }, 0);
+  var commissions = filtered.filter(function(e) { return e.type === "commission"; }).reduce(function(s, e) { return s + e.amount; }, 0);
+  var net = sales - purchases - expenses - commissions;
+  var titleMap = { today: "Today", week: "This Week", month: "This Month", custom: "Custom Range" };
+  document.getElementById("plTitle").textContent = titleMap[plRange];
+  var container = document.getElementById("plCards");
+  container.innerHTML = '<div class="pl-card"><span class="pl-label">💵 Total Sales</span><span class="pl-value" style="color:var(--green)">₹' + sales + '</span></div>' +
+    '<div class="pl-card"><span class="pl-label">🛒 Total Purchases</span><span class="pl-value" style="color:var(--red)">₹' + purchases + '</span></div>' +
+    '<div class="pl-card"><span class="pl-label">💸 Total Expenses</span><span class="pl-value" style="color:var(--orange)">₹' + expenses + '</span></div>' +
+    '<div class="pl-card"><span class="pl-label">🤝 Total Commissions</span><span class="pl-value" style="color:var(--purple)">₹' + commissions + '</span></div>' +
+    '<div class="pl-card pl-net ' + (net < 0 ? 'loss' : '') + '"><span class="pl-label">📊 Net Profit / Loss</span><span class="pl-value">₹' + net + '</span></div>';
+  container.querySelectorAll(".pl-value").forEach(function(el) {
+    el.style.cursor = "pointer";
+    el.addEventListener("click", function() { var val = el.textContent.replace("₹", "").trim(); speakText(val + " rupees", "en"); });
+  });
+  var compareDiv = document.getElementById("monthCompare");
+  if (plRange === "month") {
+    compareDiv.classList.remove("hidden");
+    var lastMonth = getLastMonthRange();
+    var lastFiltered = entries.filter(function(e) { return e.date >= lastMonth.from && e.date <= lastMonth.to; });
+    var lastSales = lastFiltered.filter(function(e) { return e.type === "sale"; }).reduce(function(s, e) { return s + e.amount; }, 0);
+    var lastPurchases = lastFiltered.filter(function(e) { return e.type === "purchase"; }).reduce(function(s, e) { return s + e.amount; }, 0);
+    var lastExpenses = lastFiltered.filter(function(e) { return e.type === "expense"; }).reduce(function(s, e) { return s + e.amount; }, 0);
+    var lastCommissions = lastFiltered.filter(function(e) { return e.type === "commission"; }).reduce(function(s, e) { return s + e.amount; }, 0);
+    var lastNet = lastSales - lastPurchases - lastExpenses - lastCommissions;
+    var diff = net - lastNet;
+    var arrow = diff >= 0 ? '<span class="arrow-up">⬆️</span>' : '<span class="arrow-down">⬇️</span>';
+    var color = diff >= 0 ? 'color:var(--green)' : 'color:var(--red)';
+    document.getElementById("monthCompareContent").innerHTML = arrow + '<span style="' + color + '">₹' + Math.abs(diff) + '</span>';
+  } else { compareDiv.classList.add("hidden"); }
+  generatePLSummary(sales, purchases, expenses, commissions, net, from, to);
+}
+
+function getDateRange(range) {
+  var now = new Date(); var today = now.toISOString().split("T")[0];
+  if (range === "today") return { from: today, to: today };
+  if (range === "week") { var d = new Date(now); d.setDate(d.getDate() - d.getDay()); return { from: d.toISOString().split("T")[0], to: today }; }
+  if (range === "month") { var d = new Date(now.getFullYear(), now.getMonth(), 1); return { from: d.toISOString().split("T")[0], to: today }; }
+  if (range === "custom") return { from: plCustomFrom || today, to: plCustomTo || today };
+  return { from: "1970-01-01", to: today };
+}
+function getLastMonthRange() {
+  var now = new Date();
+  var start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  var end = new Date(now.getFullYear(), now.getMonth(), 0);
+  return { from: start.toISOString().split("T")[0], to: end.toISOString().split("T")[0] };
+}
+async function generatePLSummary(sales, purchases, expenses, commissions, net, from, to) {
+  var lang = localStorage.getItem("ft_lang") || "ta";
+  var periodLabel = plRange === "today" ? "today" : plRange === "week" ? "this week" : plRange === "month" ? "this month" : "the selected period";
+  try {
+    var prompt = "You are a friendly assistant for a fruit trader. Give a short, natural one-sentence profit/loss summary in " + (lang === "en" ? "English" : "the regional Indian language") + " (language code: " + lang + ").\n\nData for " + periodLabel + ":\n- Sales: ₹" + sales + "\n- Purchases: ₹" + purchases + "\n- Expenses: ₹" + expenses + "\n- Commissions: ₹" + commissions + "\n- Net: ₹" + net + " (" + (net >= 0 ? "profit" : "loss") + ")\n\nRespond with ONLY the sentence. No extra text.";
+    var payload = { model: GROQ_MODEL, messages: [{ role: "system", content: "You are a helpful assistant." }, { role: "user", content: prompt }], temperature: 0.5, max_tokens: 120 };
+    var res = await fetch(GROQ_API_URL, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + getApiKey() }, body: JSON.stringify(payload) });
+    if (res.ok) {
+      var data = await res.json();
+      var summary = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      summary = summary ? summary.trim() : "";
+      if (summary) { lastPLSummary = summary; lastPLSummaryLang = lang; return; }
+    }
+  } catch (e) {}
+  if (lang === "ta") {
+    lastPLSummary = (periodLabel === "today" ? "இன்று" : periodLabel === "this week" ? "இந்த வாரம்" : periodLabel === "this month" ? "இந்த மாதம்" : "தேர்ந்தெடுக்கப்பட்ட காலம்") + ": " + (net >= 0 ? "லாபம்" : "நஷ்டம்") + " ₹" + Math.abs(net) + ".";
+  } else if (lang === "hi") {
+    lastPLSummary = (periodLabel === "today" ? "आज" : periodLabel === "this week" ? "इस सप्ताह" : periodLabel === "this month" ? "इस महीन" : "चुन गई अवधि") + ": " + (net >= 0 ? "लाभ" : "हानि") + " ₹" + Math.abs(net) + ".";
+  } else {
+    lastPLSummary = "For " + periodLabel + ", your net " + (net >= 0 ? "profit" : "loss") + " is ₹" + Math.abs(net) + ".";
+  }
+  lastPLSummaryLang = lang;
+}
+
+function speakLastPL() {
+  if (!lastPLSummary) { speakText("Please wait, calculating summary.", "en"); return; }
+  var lang = lastPLSummaryLang || localStorage.getItem("ft_lang") || "ta";
+  speakText(lastPLSummary, lang);
+  setTimeout(function() { speakText(lastPLSummary, "en"); }, 3000);
+}
+
+function speakText(text, lang) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  var utter = new SpeechSynthesisUtterance(text);
+  utter.lang = LANG_MAP[lang] || "en-IN";
+  utter.rate = 0.9; utter.pitch = 1;
+  window.speechSynthesis.speak(utter);
+}
+
+function exportCSV() {
+  if (entries.length === 0) { alert("No data to export!"); return; }
+  var headers = ["ID", "Type", "Item", "Quantity", "Unit", "Rate", "Amount", "Date", "Notes"];
+  var rows = entries.map(function(e) { return [e.id, e.type, e.item, e.quantity != null ? e.quantity : "", e.unit != null ? e.unit : "", e.rate != null ? e.rate : "", e.amount, e.date, e.notes]; });
+  var csv = [headers].concat(rows).map(function(r) { return r.map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
+  downloadFile(csv, "fruit_trading_data.csv", "text/csv");
+  speakText("CSV downloaded", "en");
+}
+function exportJSON() {
+  if (entries.length === 0) { alert("No data to export!"); return; }
+  var data = { exportedAt: new Date().toISOString(), entries: entries };
+  downloadFile(JSON.stringify(data, null, 2), "fruit_trading_data.json", "application/json");
+  speakText("JSON downloaded", "en");
+}
+function downloadFile(content, filename, mime) {
+  var blob = new Blob([content], { type: mime });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function blobToBase64(blob) {
+  return new Promise(function(resolve, reject) {
+    var reader = new FileReader();
+    reader.onloadend = function() { resolve(reader.result); };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+function showProcessing(show) { document.getElementById("processingOverlay").classList.toggle("hidden", !show); }
+function showError(msg) { speakText(msg, "en"); alert(msg); }
+function escapeHtml(str) { if (!str) return ""; return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function formatDate(iso) { if (!iso) return ""; var d = new Date(iso + "T00:00:00"); return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); }
+
+init();
+</script>
 </body>
 </html>
